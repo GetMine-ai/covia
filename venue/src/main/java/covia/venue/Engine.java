@@ -1,5 +1,6 @@
 package covia.venue;
 
+import covia.adapter.VaultAdapter;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -686,6 +687,38 @@ public class Engine {
 	public Auth getAuth() {
 		return auth;
 	}
+
+	/**
+	 * Get the operation registry mapping operation names to asset Hashes.
+	 * @return Index of operation name → asset Hash
+	 */
+	public Index<AString, Hash> getOperationRegistry() {
+		return operations;
+	}
+
+	/**
+	 * Resolve an operation name to its canonical asset Hash.
+	 * @param name Operation name (e.g. "test:echo")
+	 * @return Asset Hash, or null if not found
+	 */
+	public Hash resolveOperation(String name) {
+		return resolveOperation(Strings.create(name));
+	}
+
+	public Hash resolveOperation(AString name) {
+		// Handle v/ops/<adapter>/<op> shorthand — same translation as resolveAsset
+		if (name != null && name.startsWith(NS_V_OPS)) {
+			AString tail = name.slice(6);
+			String tailStr = tail.toString();
+			int slash = tailStr.indexOf('/');
+			String adapterOp = (slash >= 0)
+				? tailStr.substring(0, slash) + ":" + tailStr.substring(slash + 1)
+				: tailStr;
+			return operations.get(Strings.create(adapterOp));
+		}
+		return operations.get(name);
+	}
+
 
 	public static Engine createTemp(AMap<AString,ACell> config) {
 		try {
